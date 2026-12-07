@@ -1,6 +1,6 @@
 # Reporting a vulnerability
 
-Send confidential vulnerability reports to **support@getdurin.com**. Describe the
+Send confidential vulnerability reports to **contact@durin.security**. Describe the
 affected CLI version or commit, OS, expected boundary, and minimal reproduction
 using synthetic data. Include a suggested fix if you have one.
 

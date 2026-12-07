@@ -215,7 +215,7 @@ func debian(out, stage string, t target, v string) {
 	control := fmt.Sprintf(`Package: durin-cli
 Version: %s
 Architecture: %s
-Maintainer: Durin <support@getdurin.com>
+Maintainer: Durin <contact@durin.security>
 Depends: dbus-user-session
 Suggests: gnome-keyring
 Section: utils

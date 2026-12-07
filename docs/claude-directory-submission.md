@@ -21,7 +21,7 @@ the plugin to Anthropic or establish a directory listing.
 | Supported surface          | Claude Code                                                  |
 | Documentation              | `https://github.com/accessdurin/cli/tree/main/plugins/durin` |
 | Support                    | `https://github.com/accessdurin/cli/issues`                  |
-| Privacy                    | `https://getdurin.com/privacy`                               |
+| Privacy                    | `https://durin.security/privacy`                               |
 | License                    | MIT; regular `LICENSE` file included in the plugin folder    |
 
 The README and manifest supply the listing text. The maintainer must provide a

@@ -191,6 +191,37 @@ func TestHostFunctionsMatchNode(t *testing.T) {
 	}
 }
 
+func TestDurinSecurityDeploymentHosts(t *testing.T) {
+	cases := []struct {
+		name string
+		app  string
+		role CliHostRole
+		url  string
+		want bool
+	}{
+		{"prod app account", "app.durin.security", RoleAccountIssuer, "https://auth.durin.security", true},
+		{"prod gateway issuer", "app.durin.security", RoleMcpIssuer, "https://auth.getdurin.com", true},
+		{"account issuer for MCP", "app.durin.security", RoleMcpIssuer, "https://auth.durin.security", false},
+		{"prod gateway", "app.durin.security", RoleResource, "https://mcp.durin.cloud/mcp", true},
+		{"prod tenant", "app.durin.security", RoleResource, "https://marathon.durin.cloud/mcp", true},
+		{"stage gateway from prod", "app.durin.security", RoleResource, "https://moria.durin.cloud/mcp", false},
+		{"stage tenant from prod", "app.durin.security", RoleResource, "https://example.moria.durin.cloud/mcp", false},
+		{"stage tenant", "moria.app.durin.security", RoleResource, "https://example.moria.durin.cloud/mcp", true},
+		{"prod tenant from stage", "moria.app.durin.security", RoleResource, "https://marathon.durin.cloud/mcp", false},
+		{"foreign suffix", "app.durin.security", RoleResource, "https://marathon.durin.cloud.example.net/mcp", false},
+		{"tenant as issuer", "app.durin.security", RoleMcpIssuer, "https://marathon.durin.cloud", false},
+		{"tenant nondefault port", "app.durin.security", RoleResource, "https://marathon.durin.cloud:8443/mcp", false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			problem, err := UntrustedCliHost(c.role, c.url, CliHostScope{AppOrigin: "https://" + c.app})
+			if err != nil || (problem == "") != c.want {
+				t.Fatalf("allowed = %v, want %v (problem = %q, error = %v)", problem == "", c.want, problem, err)
+			}
+		})
+	}
+}
+
 func TestCreateProfileHashesTheScopeInSchemaOrder(t *testing.T) {
 	scope := CliProfileScope{
 		AppOrigin: "https://app.example.test", AccountIssuer: "https://app.example.test/", AccountClientID: "c",
