@@ -64,19 +64,22 @@ use `durin` for this executable. To install a local build, copy it to a director
 on your PATH. Setup copies the executable into the profile directory, so agents do
 not depend on the checkout. Publishing this Git repository alone does not make the
 package available on npm.
-The default app origin is `https://app.getdurin.com`. That deployment must have
+The default app origin is `https://app.durin.security`. That deployment must have
 AuthKit CLI authentication and MCP authorization configured before onboarding works.
-Setup accepts each host it is given only if the selected app uses it. Hosts match
-exactly, never by suffix, and so do ports: the hosts below are allowed only on the
+Setup accepts each host it is given only if the selected app uses it. The fixed hosts and any selected organization MCP endpoint are allowed only on the
 default HTTPS port (443, written out or not, except in an issuer, which must leave
 it out), and the app's own host only on the
 app's port:
 
 | app                      | MCP endpoint             | MCP sign-in server                       | account sign-in issuer                   | account sign-in service |
 | ------------------------ | ------------------------ | ---------------------------------------- | ---------------------------------------- | ----------------------- |
-| `app.getdurin.com`       | `mcp.getdurin.com`       | `auth.getdurin.com`                      | `auth.getdurin.com`                      | `api.workos.com`        |
-| `moria.app.getdurin.com` | `moria.mcp.getdurin.com` | `resilient-tiger-64-staging.authkit.app` | `resilient-tiger-64-staging.authkit.app` | `api.workos.com`        |
+| `app.durin.security`     | `mcp.durin.cloud`       | `auth.getdurin.com`                      | `auth.durin.security`                    | `api.workos.com`        |
+| `moria.app.durin.security` | `moria.durin.cloud` | `resilient-tiger-64-staging.authkit.app` | `resilient-tiger-64-staging.authkit.app` | `api.workos.com`        |
 
+- **Organization MCP endpoints.** The production app accepts an organization
+  label under `durin.cloud`. The staging app accepts one label under
+  `moria.durin.cloud`. MCP requests are limited to the specific endpoint host
+  returned by the workspace and its verified issuer.
 - **Issuers are exact.** On these two apps, each sign-in server and account
   sign-in issuer must be written exactly as the origin in the table, such as
   `https://auth.getdurin.com`, with at most one trailing slash. Anything else is
@@ -86,12 +89,12 @@ app's port:
   the sign-in server names itself.
 - **The app's own host.** These two apps also accept their own host as the MCP
   endpoint and the account sign-in service, but never as a sign-in server or
-  account sign-in issuer. So production refuses `https://app.getdurin.com` as its
+  account sign-in issuer. So production refuses `https://app.durin.security` as its
   account issuer.
 - **Trailing dot.** The `--app-url` host is matched without one trailing dot, so
-  `https://app.getdurin.com.` follows production's rules and is never treated as
+  `https://app.durin.security.` follows production's rules and is never treated as
   self-hosted. A host with more than one trailing dot, such as
-  `https://app.getdurin.com..`, is refused.
+  `https://app.durin.security..`, is refused.
 - **Self-hosted apps.** Any other `--app-url` is a self-hosted deployment. It must
   serve every role from its own host, with one exception: its account sign-in
   issuer may instead be a WorkOS issuer. That is an HTTPS address on exactly

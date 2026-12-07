@@ -18,8 +18,7 @@ import (
 )
 
 // mcpIssuer is the personal endpoint's one trusted authorization server, from its protected
-// resource metadata (src/setup-mcp.ts). request must already keep requests on the
-// deployment's hosts.
+// resource metadata (src/setup-mcp.ts). Discovery only contacts the validated resource.
 func mcpIssuer(ctx context.Context, resource string, request *http.Client, scope contracts.CliHostScope) (string, error) {
 	if !contracts.SafeCliURL(resource, scope.Development) {
 		return "", clierror.New("The personal MCP endpoint is unsafe.")
@@ -27,6 +26,7 @@ func mcpIssuer(ctx context.Context, resource string, request *http.Client, scope
 	if err := assertExpectedHost(contracts.RoleResource, resource, scope); err != nil {
 		return "", err
 	}
+	request = SecureFetch(contracts.ProfileHostAllowlist(resource, "", scope.Development), request)
 	noted := &notedIssuers{}
 	metadata, err := oauth.DiscoverOAuthProtectedResourceMetadata(ctx, resource, nil, observingProtectedResource(resource, HTTPFetch(request), noted))
 	if err != nil {

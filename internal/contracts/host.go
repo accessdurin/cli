@@ -49,9 +49,22 @@ func workosIssuer(url string) bool {
 	return err == nil && parsed.Protocol() == "https:" && workosIssuerHost.MatchString(parsed.Host())
 }
 
-// deploymentHosts are the exact hosts each known app uses. Never match by suffix. Its issuers
+// deploymentHosts are the exact fixed hosts each known app uses. Its issuers
 // must be exactly https://<host>, and the app's own host serves only appHostRoles.
 var deploymentHosts = map[string]map[CliHostRole][]string{
+	"app.durin.security": {
+		RoleResource:        {"mcp.durin.cloud"},
+		RoleMcpIssuer:       {"auth.getdurin.com"},
+		RoleAccountIssuer:   {"auth.durin.security"},
+		RoleAccountProvider: {workosAPI},
+	},
+	"moria.app.durin.security": {
+		RoleResource:        {"moria.durin.cloud"},
+		RoleMcpIssuer:       {"resilient-tiger-64-staging.authkit.app"},
+		RoleAccountIssuer:   {"resilient-tiger-64-staging.authkit.app"},
+		RoleAccountProvider: {workosAPI},
+	},
+
 	// Account issuer: the "Durin Production" WorkOS environment's verified AuthKit custom
 	// domain, which https://auth.getdurin.com/.well-known/openid-configuration names as its
 	// issuer.
@@ -174,9 +187,21 @@ func exactIssuer(url, host string) bool {
 
 func issuerRole(role CliHostRole) bool { return role == RoleMcpIssuer || role == RoleAccountIssuer }
 
+var tenantMcpHost = map[string]*regexp.Regexp{
+	"app.durin.security":       regexp.MustCompile(`^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.durin\.cloud$`),
+	"moria.app.durin.security": regexp.MustCompile(`^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.moria\.durin\.cloud$`),
+}
+
+func allowsTenantResource(role CliHostRole, url string, scope CliHostScope) bool {
+	pattern := tenantMcpHost[hostOf(scope.AppOrigin)]
+	host := hostOf(url)
+	return role == RoleResource && pattern != nil && host != "moria.durin.cloud" && pattern.MatchString(host)
+}
+
 func hostAllowed(role CliHostRole, url string, scope CliHostScope) bool {
 	return contains(expectedHosts(role, scope), hostOf(url)) ||
-		(allowsWorkosIssuer(role, scope) && workosIssuer(url))
+		(allowsWorkosIssuer(role, scope) && workosIssuer(url)) ||
+		allowsTenantResource(role, url, scope)
 }
 
 // allowedRemote: a known app's issuer must be exactly https://<host>; any other issuer must be

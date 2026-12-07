@@ -46,7 +46,7 @@ Options:
   --config-dir <path>           Profile directory (default: ~/.config/durin)
   --approval-id <id>            Resume a tool call after approval
   --force                       logout: clear the local grant even if revocation fails
-  --app-url <origin>            Durin app origin (default: https://app.getdurin.com)
+  --app-url <origin>            Durin app origin (default: https://app.durin.security)
   --dev                        Allow loopback hosts and HTTP for local development
   --harness <id>                hooks run/report: selected built-in or custom harness
   --event <name>                hooks run: the harness hook event being handled
@@ -282,7 +282,7 @@ func ParseCliOptions(args []string) (*CliOptions, error) {
 func resolvedOptions(values CliValues, positionals []string) (*CliOptions, error) {
 	appOrigin, ok := values.String("app-url")
 	if !ok {
-		appOrigin = "https://app.getdurin.com"
+		appOrigin = "https://app.durin.security"
 	}
 	development := values.Flag("dev")
 	if !contracts.SafeCliURL(appOrigin, development) {

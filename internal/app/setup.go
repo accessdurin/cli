@@ -27,8 +27,7 @@ type SetupOptions struct {
 	Agents      map[string]contracts.AgentConfig
 }
 
-// setupContext is the options with every default filled in, Request restricted to the
-// deployment's hosts.
+// setupContext fills in defaults for interactive setup. Each sign-in step scopes its requests.
 type setupContext struct {
 	SetupOptions
 }
@@ -99,11 +98,6 @@ func newSetupContext(ctx context.Context, options SetupOptions) (*setupContext, 
 		}
 		options.Intent = intent
 	}
-	allowlist, err := contracts.DeploymentHostAllowlist(contracts.CliHostScope{AppOrigin: options.AppOrigin, Development: options.Development})
-	if err != nil {
-		return nil, err
-	}
-	options.Request = SecureFetch(allowlist, options.Request)
 	if options.Store == nil {
 		options.Store = NewNativeCredentialStore()
 	}
