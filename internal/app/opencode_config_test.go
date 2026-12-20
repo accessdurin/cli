@@ -46,6 +46,12 @@ func TestOpenCodeV2BridgeConfig(t *testing.T) {
 		{name: "different workspace", raw: `{"mcp":{` + strings.Replace(owned, "/tmp/durin-profile", "/tmp/another-durin", 1) + `}}`, conflict: true},
 		{name: "conflicting V2 entry", raw: `{"mcp":{"servers":{"durin-aaaaaaaaaaaa":{"type":"remote"}}}}`, conflict: true},
 		{name: "invalid servers value", raw: `{"mcp":{"servers":false}}`, conflict: true},
+		{name: "duplicate MCP object", raw: `{"mcp":{}, "mcp":{` + owned + `}}`, conflict: true},
+		{name: "duplicate servers object", raw: `{"mcp":{"servers":{}, "servers":{"other":{}}}}`, conflict: true},
+		{name: "duplicate legacy bridge", raw: `{"mcp":{"durin-aaaaaaaaaaaa":{"type":"remote"},` + owned + `}}`, conflict: true},
+		{name: "ambiguous existing V2 bridge", raw: `{"mcp":{"servers":{"durin-aaaaaaaaaaaa":{"type":"remote"},` + strings.Replace(owned, `"enabled":true,`, "", 1) + `}}}`, conflict: true},
+		{name: "ambiguous legacy launcher", raw: `{"mcp":{` + strings.Replace(owned, `"command":`, `"command":["/different/launcher"],"command":`, 1) + `}}`, conflict: true},
+		{name: "ambiguous V2 disabled state", raw: `{"mcp":{"servers":{` + strings.Replace(owned, `"enabled":true,`, `"disabled":true,"disabled":false,`, 1) + `}}}`, conflict: true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			saved, err := UpdatedBridgeConfig(c.raw, agent, testBridge)

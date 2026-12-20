@@ -38,6 +38,9 @@ func updatedOpenCodeV2Bridge(raw string, agent contracts.AgentConfig, input Brid
 	if err != nil {
 		return "", err
 	}
+	if err := checkOpenCodeBridgeKeys(raw, name); err != nil {
+		return "", err
+	}
 	mcp, err := openCodeObject(config, "mcp")
 	if err != nil {
 		return "", err
@@ -74,6 +77,45 @@ func updatedOpenCodeV2Bridge(raw string, agent contracts.AgentConfig, input Brid
 		return "", err
 	}
 	return updated, nil
+}
+
+// JSONC lookup and editing can select different occurrences of duplicate keys.
+// Reject duplicates on the paths this installer reads or rewrites.
+func checkOpenCodeBridgeKeys(raw, name string) error {
+	root, _ := jsonc.ParseTree(raw, jsonc.ParseOptions{AllowTrailingComma: true})
+	for _, path := range [][]string{{"mcp", "servers", name}, {"mcp", name}} {
+		node := root
+		for _, key := range path {
+			var err error
+			node, err = uniqueOpenCodeProperty(node, key)
+			if err != nil {
+				return err
+			}
+		}
+		for _, field := range []string{"type", "command", "url", "disabled", "enabled"} {
+			if _, err := uniqueOpenCodeProperty(node, field); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func uniqueOpenCodeProperty(node *jsonc.Node, key string) (*jsonc.Node, error) {
+	if node == nil || node.Type != jsonc.NodeObject {
+		return nil, nil
+	}
+	var value *jsonc.Node
+	for _, property := range node.Children {
+		if len(property.Children) != 2 || property.Children[0].Value != key {
+			continue
+		}
+		if value != nil {
+			return nil, clierror.New("OpenCode MCP configuration contains duplicate keys on the Durin bridge path. Resolve them before running durin again.")
+		}
+		value = property.Children[1]
+	}
+	return value, nil
 }
 
 func openCodeObject(parent *jsjson.Object, key string) (*jsjson.Object, error) {

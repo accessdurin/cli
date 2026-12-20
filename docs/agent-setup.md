@@ -98,8 +98,9 @@ and [Copilot hooks](https://docs.github.com/en/copilot/reference/hooks-reference
 Setup checks the installed OpenCode version. OpenCode V1 loads the bridge under
 `mcp`, and V2 loads it under `mcp.servers`. When upgrading to V2, rerun
 `durin login` for the workspace. Setup moves the matching legacy Durin entry
-and preserves other MCP servers and user settings. Reload OpenCode and run
-`opencode mcp list` to confirm the installed bridge is connected.
+and preserves other MCP servers and user settings. Resolve conflicting entries
+or duplicate keys on the Durin bridge path before rerunning setup. Reload
+OpenCode and run `opencode mcp list` to confirm the bridge is connected.
 
 ## Local checks and Endpoint
 
