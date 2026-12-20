@@ -139,6 +139,7 @@ type AgentConfig struct {
 	BridgeTransport *jsjson.Object // string | bool | []string values
 	Authentication  string
 	ID              string // empty when absent
+	OpenCodeV2      bool   // built-in OpenCode installer uses mcp.servers
 	SkillsDirectory string // empty when absent
 	HookConfig      *HookConfig
 }

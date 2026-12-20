@@ -63,7 +63,24 @@ func ValidateChecker(value jsjson.Value) (contracts.HookChecker, error) {
 	if err != nil || !executable(checker.Command) || !info.Mode().IsRegular() {
 		return contracts.HookChecker{}, clierror.New("The selected local checker is missing or is not executable.")
 	}
+	if err := validateNodeCheckerScript(checker); err != nil {
+		return contracts.HookChecker{}, err
+	}
 	return checker, nil
+}
+
+// With an absolute first argument, Node treats it as the entry script. Other
+// checker arguments can be ordinary data, so leave their interpretation to the checker.
+func validateNodeCheckerScript(checker contracts.HookChecker) error {
+	command := strings.ToLower(filepath.Base(checker.Command))
+	if (command != "node" && command != "node.exe") || len(checker.Args) == 0 || !isAbsoluteHere(checker.Args[0]) {
+		return nil
+	}
+	info, err := os.Stat(checker.Args[0])
+	if err != nil || !info.Mode().IsRegular() {
+		return clierror.New("The selected Node checker script is missing or is not a regular file.")
+	}
+	return nil
 }
 
 // ReadChecker reads and validates a checker descriptor file.

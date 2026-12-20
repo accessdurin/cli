@@ -93,6 +93,15 @@ Sources for the native formats: [Claude skills](https://code.claude.com/docs/en/
 [Gemini skills](https://geminicli.com/docs/cli/skills/),
 and [Copilot hooks](https://docs.github.com/en/copilot/reference/hooks-reference).
 
+### OpenCode upgrades
+
+Setup checks the installed OpenCode version. OpenCode V1 loads the bridge under
+`mcp`, and V2 loads it under `mcp.servers`. When upgrading to V2, rerun
+`durin login` for the workspace. Setup moves the matching legacy Durin entry
+and preserves other MCP servers and user settings. Resolve conflicting entries
+or duplicate keys on the Durin bridge path before rerunning setup. Reload
+OpenCode and run `opencode mcp list` to confirm the bridge is connected.
+
 ## Local checks and Endpoint
 
 Setup offers an installed Durin Endpoint helper when it can locate a supported
@@ -122,7 +131,8 @@ A checker descriptor is a JSON file selected during setup:
 
 On Windows use an absolute executable path, such as `C:\\Tools\\checker.exe`.
 For a checker implemented in JavaScript, `command` is the absolute Node executable
-and `args` contains the absolute script path. No shell interprets checker arguments.
+and the first argument is the absolute script path. Durin checks that both
+files exist for this form. No shell interprets checker arguments.
 The checker receives one JSON object on stdin:
 
 ```json
@@ -162,9 +172,11 @@ Calls through the Durin MCP bridge still send arguments to the organization gate
 and provider. A local hook does not replace gateway permissions or approvals.
 
 Run `durin hooks status` (or `npx @accessdurin/cli hooks status`) to inspect checker
-availability and whether the saved configuration still matches. Execution remains
-`not-verified` until tested in the actual harness. `durin verify` checks MCP access;
-it does not verify hook execution or Endpoint enrollment.
+availability and whether the saved configuration still matches. `durin verify`
+reports the authenticated MCP catalog under `verified` and surfaces saved local
+hook status separately under `localHooks`. Hook execution remains
+`not-verified` until tested in the actual harness. Check Endpoint enrollment in
+the Endpoint client.
 
 Hook changes retain unrelated handlers and JSONC comments, use private temporary
 files and backups named `*.durin-backup-*`, and reject concurrent modifications.
