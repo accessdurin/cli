@@ -227,10 +227,10 @@ func (c *setupContext) chosenAgent(ctx context.Context) (contracts.AgentConfig, 
 	if key == "custom" {
 		return c.UI.Agent.Custom(ctx)
 	}
-	return c.standardAgent(key)
+	return c.standardAgent(ctx, key)
 }
 
-func (c *setupContext) standardAgent(key string) (contracts.AgentConfig, error) {
+func (c *setupContext) standardAgent(ctx context.Context, key string) (contracts.AgentConfig, error) {
 	agents := c.Agents
 	if agents == nil {
 		agents = LocalAgents()
@@ -241,6 +241,11 @@ func (c *setupContext) standardAgent(key string) (contracts.AgentConfig, error) 
 	}
 	if !AgentInstalled(key, ProcessEnv, currentPlatform()) {
 		return agent, clierror.New("Install " + agent.Name + ", then run durin to resume. Your organization answers are saved.")
+	}
+	if key == "opencode" {
+		var err error
+		agent.OpenCodeV2, err = installedOpenCodeUsesV2Config(ctx)
+		return agent, err
 	}
 	return agent, nil
 }

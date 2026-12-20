@@ -396,6 +396,50 @@ func TestCustomHarnessDescriptor(t *testing.T) {
 	}
 }
 
+func TestVerificationReportsDegradedLocalHooks(t *testing.T) {
+	f := newHookFixture(t)
+	agent := AgentsFor(f.home, EnvMap{})["opencode"]
+	checker := f.checker
+	checker.Command = filepath.Join(f.home, "node")
+	checker.Args = []string{filepath.Join(f.home, "checker.mjs")}
+	writeFile(t, checker.Command, "#!/bin/sh\nexit 0\n")
+	if err := os.Chmod(checker.Command, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, checker.Args[0], "export {};")
+	if err := InstallHooks(agent, f.bridge, &checker); err != nil {
+		t.Fatal(err)
+	}
+	check := func(configuration, availability string) {
+		t.Helper()
+		result := gatewayVerification(f.bridge.ConfigDirectory, 4)
+		hooks, _ := result.GetArray("localHooks")
+		if len(hooks) != 1 {
+			t.Fatalf("unexpected verification result: %s", jsjson.Stringify(result))
+		}
+		status := hooks[0].(*jsjson.Object)
+		for key, want := range map[string]string{"configuration": configuration, "checker": availability, "execution": "not-verified"} {
+			if got, _ := status.GetString(key); got != want {
+				t.Errorf("%s = %q, want %q", key, got, want)
+			}
+		}
+	}
+	check("installed", "available")
+	if err := os.Remove(checker.Args[0]); err != nil {
+		t.Fatal(err)
+	}
+	check("installed", "unavailable")
+	if err := os.Remove(agent.HookConfig.Path); err != nil {
+		t.Fatal(err)
+	}
+	check("missing-or-changed", "unavailable")
+	writeFile(t, filepath.Join(f.bridge.ConfigDirectory, "hooks", "broken.json"), "[")
+	result := gatewayVerification(f.bridge.ConfigDirectory, 4)
+	if !jsjson.Equal(get(result, "verified"), jsjson.Bool(true)) || !result.Has("localHooksError") {
+		t.Fatalf("gateway and local diagnostics were conflated: %s", jsjson.Stringify(result))
+	}
+}
+
 // `hooks run --event` forwards every payload to the observer; capture events print the
 // harness's continue answer, the pre-tool event still runs the checker with its exit codes,
 // and capture events never fail even without an installation or an observer.

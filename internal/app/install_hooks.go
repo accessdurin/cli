@@ -299,23 +299,33 @@ func HookCommand(options *CliOptions, io *IO) error {
 	if err := os.MkdirAll(directory, 0o700); err != nil {
 		return err
 	}
-	entries, err := os.ReadDir(directory)
+	results, err := localHookStatuses(directory)
 	if err != nil {
 		return err
 	}
+	return PrintJSON(io.Stdout, results)
+}
+
+func localHookStatuses(directory string) (jsjson.Array, error) {
 	results := jsjson.Array{}
+	entries, err := os.ReadDir(directory)
+	if os.IsNotExist(err) {
+		return results, nil
+	}
+	if err != nil {
+		return nil, err
+	}
 	for _, entry := range entries {
 		if !hookRecordName.MatchString(entry.Name()) {
 			continue
 		}
 		status, err := hookStatus(filepath.Join(directory, entry.Name()))
 		if err != nil {
-			return err
+			return nil, err
 		}
 		results = append(results, status)
 	}
-	_, err = io.Stdout.Write([]byte(jsjson.StringifyIndent(results, 2) + "\n"))
-	return err
+	return results, nil
 }
 
 func hookStatus(path string) (*jsjson.Object, error) {

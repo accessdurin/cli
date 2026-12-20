@@ -665,7 +665,16 @@ exit: 0
 {
   "verified": true,
   "availableTools": 1,
-  "detail": "Authenticated gateway catalog verified. This does not prove the agent harness has been opened."
+  "detail": "Authenticated gateway catalog verified. This does not prove the agent harness has been opened.",
+  "localHooks": [
+    {
+      "harness": "claude",
+      "target": "<TMP>/home/.claude/settings.json",
+      "checker": "available",
+      "configuration": "installed",
+      "execution": "not-verified"
+    }
+  ]
 }
 --- stderr
 ## durin login (second run, interactive)

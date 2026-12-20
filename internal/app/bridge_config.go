@@ -107,6 +107,9 @@ func UpdatedBridgeConfig(raw string, agent contracts.AgentConfig, input BridgeCo
 	if err != nil {
 		return "", err
 	}
+	if agent.OpenCodeV2 {
+		return updatedOpenCodeV2Bridge(raw, agent, input, name)
+	}
 	entry := bridgeEntry(agent, input.ExecutablePath, serveArguments(input))
 	config, err := ParseConfig(raw, agent.Format)
 	if err != nil {

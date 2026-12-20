@@ -76,6 +76,7 @@ func TestHookInstallAllHarnesses(t *testing.T) {
 	for _, h := range harnesses {
 		e.Executable(h, "exit 0\n")
 	}
+	e.Executable("opencode", "printf 'opencode v2.2.5\\n'\n")
 	e.browser()
 	systemctl := e.fakeSystemctl()
 	targets := map[string]string{
@@ -104,6 +105,12 @@ func TestHookInstallAllHarnesses(t *testing.T) {
 		e.Record([]string{"login (" + h + ", interactive)"}, Result{Code: code})
 		if code != 0 {
 			t.Fatalf("%s setup failed:\n%s", h, term.plain())
+		}
+		if h == "opencode" {
+			config := ReadFile(filepath.Join(e.Home, ".config", "opencode", "opencode.json"))
+			if !strings.Contains(config, `"servers": {`) || !strings.Contains(config, `"type": "local"`) || strings.Contains(config, `"enabled"`) {
+				t.Fatalf("OpenCode did not receive a V2 local bridge:\n%s", config)
+			}
 		}
 		target := filepath.Join(e.Home, targets[h])
 		switch h {

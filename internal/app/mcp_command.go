@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 
 	"github.com/accessdurin/cli/internal/clierror"
@@ -78,9 +79,21 @@ func VerifyProfile(ctx context.Context, options *CliOptions, streams *IO) error 
 		return err
 	}
 	tools, _ := catalog.GetArray("tools")
-	return PrintJSON(streams.Stdout, jsjson.Obj(
+	return PrintJSON(streams.Stdout, gatewayVerification(options.Directory, len(tools)))
+}
+
+func gatewayVerification(directory string, availableTools int) *jsjson.Object {
+	result := jsjson.Obj(
 		jsjson.KV("verified", jsjson.Bool(true)),
-		jsjson.KV("availableTools", jsjson.Int(int64(len(tools)))),
+		jsjson.KV("availableTools", jsjson.Int(int64(availableTools))),
 		jsjson.KV("detail", jsjson.String("Authenticated gateway catalog verified. This does not prove the agent harness has been opened.")),
-	))
+	)
+	statuses, err := localHookStatuses(filepath.Join(directory, "hooks"))
+	if err != nil {
+		return result.Set("localHooksError", jsjson.String("Local hook status is unavailable. Run durin hooks status for details."))
+	}
+	if len(statuses) == 0 {
+		return result
+	}
+	return result.Set("localHooks", statuses)
 }

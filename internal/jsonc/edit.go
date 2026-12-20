@@ -38,6 +38,44 @@ func Remove(text string, path []any, opts ModificationOptions) ([]Edit, error) {
 	return setProperty(text, path, nil, true, opts)
 }
 
+// RemoveObjectProperty removes a property and its separator while preserving
+// the comments and whitespace between adjacent properties.
+func RemoveObjectProperty(text string, path []any) (string, error) {
+	root, errs := ParseTree(text, ParseOptions{AllowTrailingComma: true})
+	value := FindNodeAtLocation(root, path)
+	if len(errs) != 0 || value == nil || value.Parent == nil || value.Parent.Type != NodeProperty {
+		return "", errors.New("invalid object property")
+	}
+	property := value.Parent
+	parent := property.Parent
+	index := indexOf(parent.Children, property)
+	end := property.Offset + property.Length
+	limit := parent.Offset + parent.Length - 1
+	if index+1 < len(parent.Children) {
+		limit = parent.Children[index+1].Offset
+	}
+	comma := separatorAt(text, end, limit)
+	if comma == -1 && index > 0 {
+		previous := parent.Children[index-1]
+		comma = separatorAt(text, previous.Offset+previous.Length, property.Offset)
+	}
+	edits := []Edit{{Offset: property.Offset, Length: property.Length}}
+	if comma != -1 {
+		edits = append(edits, Edit{Offset: comma, Length: 1})
+	}
+	return ApplyEdits(text, edits)
+}
+
+func separatorAt(text string, start, end int) int {
+	scanner := newScanner(text[start:end])
+	for token := scanner.scan(); token != tokEOF; token = scanner.scan() {
+		if token == tokComma {
+			return start + scanner.tokenOffset
+		}
+	}
+	return -1
+}
+
 func setProperty(text string, originalPath []any, value any, remove bool, opts ModificationOptions) ([]Edit, error) {
 	for _, seg := range originalPath {
 		switch seg.(type) {
